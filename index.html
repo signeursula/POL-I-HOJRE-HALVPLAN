@@ -637,7 +637,7 @@
     </li>
     <li class="member">
       <div class="icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="12" width="38" height="24" rx="1"/><path d="M5 22h38M11 12v10M17 12v10M23 12v10M29 12v10M35 12v10M14 22v14M20 22v14M26 22v14M32 22v14M38 22v14"/></svg></div>
-      <strong>Keyboard</strong><span>Martin</span>
+      <strong>Keyboard</strong><span>???</span>
     </li>
   </ul>
 </section>
@@ -729,6 +729,8 @@
   // SANGE – hentes fra to JSON-filer (rediger dem i stedet for HTML'en)
   //   repertoire.json  → "Repertoire"
   //   suggestions.json → "Sange der kunne være nice at spille"
+  //   (forslag sendt via "Kom med sangforslag" hentes desuden fra
+  //    Firebase og sættes ind efter dem – se modul-scriptet nederst)
   // ---------------------------------------------------------------
   function loadSongs(url, listId) {
     var list = document.getElementById(listId);
@@ -752,7 +754,8 @@
       });
   }
   loadSongs('repertoire.json', 'repertoire-list');
-  loadSongs('suggestions.json', 'suggestions-list');
+  // Gemmes, så Firebase-forslagene kommer efter dem fra suggestions.json
+  window.suggestionsReady = loadSongs('suggestions.json', 'suggestions-list');
 
   // ---------------------------------------------------------------
   // BANDØVER – øvedagene hentes fra practices.json
@@ -830,6 +833,42 @@
   });
 
   render();
+</script>
+
+<script type="module">
+  // ---------------------------------------------------------------
+  // SANGFORSLAG FRA FIREBASE
+  //   Forslag sendt via "Kom med sangforslag" ligger i Firestore
+  //   (samlingen "suggestions") og vises efter dem fra suggestions.json,
+  //   ældste først. Slet et forslag i Firebase-konsollen → Firestore → Data.
+  // ---------------------------------------------------------------
+  import { db } from './firebase.js';
+  import { collection, getDocs, query, orderBy } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+  const list = document.getElementById('suggestions-list');
+  const key = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+  try {
+    const [snap] = await Promise.all([
+      getDocs(query(collection(db, 'suggestions'), orderBy('createdAt'))),
+      window.suggestionsReady
+    ]);
+    // Spring over sange der allerede står på listen
+    const seen = new Set([...list.children].map((li) => key(li.textContent)));
+    snap.forEach((doc) => {
+      const { title, artist } = doc.data();
+      if (!title || !artist) return;
+      const text = title + ' – ' + artist;
+      if (seen.has(key(text))) return;
+      seen.add(key(text));
+      const li = document.createElement('li');
+      li.textContent = text;
+      list.appendChild(li);
+    });
+  } catch (err) {
+    // Listen fra suggestions.json står stadig, selvom Firebase ikke svarer
+    console.error('Kunne ikke hente sangforslag fra Firebase:', err);
+  }
 </script>
 </body>
 </html>
