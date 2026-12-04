@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kom med sangforslag</title>
+<link rel="icon" href="../images/logo.png">
+<link rel="apple-touch-icon" href="../images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Samme farver som forsiden – sort, bambusgrøn og mørkerød */
+    --bg-deep: #050505;
+    --bg-dark: #0a0a09;
+    --ink: #111210;
+    --bamboo-light: #d4e8b0;
+    --bamboo: #a9c47f;
+    --bamboo-mid: #8aa462;
+    --bamboo-deep: #5b6f3e;
+    --bamboo-night: #1b2214;
+    --red: #8e1b26;
+    --red-deep: #4f0d15;
+    --red-glow: #c23a4b;
+    --white: #f7f8f3;
+    --text-soft: #c9cfbf;
+    --glass-border: rgba(255, 255, 255, .09);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .06);
+    --grad-bamboo: linear-gradient(145deg, #d6eab2 0%, #a9c47f 48%, #6c8247 100%);
+    --grad-red: linear-gradient(145deg, #b02a39 0%, #6e121c 55%, #3d0a10 100%);
+    --side: clamp(16px, 7vw, 36px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg-deep); }
+  body {
+    background: var(--bg-deep);
+    color: var(--white);
+    font-family: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--red); color: var(--white); }
+
+  .app {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    max-width: 480px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--bg-dark) 0%, #0f130c 40%, var(--bg-dark) 75%, #170609 100%);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .04), 0 0 80px rgba(0, 0, 0, .8);
+    padding: calc(20px + env(safe-area-inset-top, 0px)) var(--side) calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Bløde lys-kugler i baggrunden */
+  .app::before, .app::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    filter: blur(60px);
+    pointer-events: none;
+  }
+  .app::before { width: 220px; height: 220px; right: -90px; top: -60px; background: var(--red); opacity: .6; }
+  .app::after { width: 240px; height: 240px; left: -110px; top: 320px; background: var(--bamboo-deep); opacity: .35; }
+
+  /* Topbar: tilbage til venstre, burgermenu til højre */
+  .topbar { display: flex; align-items: center; justify-content: space-between; }
+
+  /* Tilbage-knap */
+  .back {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid var(--glass-border);
+    color: var(--bamboo-light);
+    box-shadow: var(--glass-highlight);
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .back:hover { background: rgba(142, 27, 38, .35); border-color: rgba(194, 58, 75, .6); color: var(--white); }
+  .back:focus-visible { outline: 2px solid var(--bamboo); outline-offset: 2px; }
+  .back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* BURGERMENU */
+  .menu-btn, .menu-close {
+    width: 44px; height: 44px;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--white);
+    transition: background .2s ease;
+  }
+  .menu-btn { margin-right: -8px; }
+  .menu-close {
+    position: absolute;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: 14px;
+  }
+  .menu-btn:hover, .menu-close:hover { background: rgba(255, 255, 255, .08); }
+  .menu-btn:focus-visible, .menu-close:focus-visible, .menu-links a:focus-visible {
+    outline: 2px solid var(--bamboo); outline-offset: 2px;
+  }
+  .menu-btn svg, .menu-close svg {
+    width: 24px; height: 24px;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round;
+  }
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background:
+      radial-gradient(70% 50% at 100% 100%, rgba(142, 27, 38, .35) 0%, transparent 70%),
+      radial-gradient(70% 50% at 0% 0%, rgba(169, 196, 127, .14) 0%, transparent 65%),
+      rgba(8, 9, 7, .97);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s;
+    overflow-y: auto;
+  }
+  .menu.open {
+    transform: none;
+    visibility: visible;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+  }
+  .menu-inner {
+    position: relative;
+    max-width: 480px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: calc(96px + env(safe-area-inset-top, 0px)) clamp(20px, 11vw, 48px) 48px;
+  }
+  .menu-links { list-style: none; }
+  .menu-links li { border-bottom: 1px solid var(--glass-border); }
+  .menu-links li:first-child { border-top: 1px solid var(--glass-border); }
+  .menu-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 0;
+    color: var(--white);
+    text-decoration: none;
+    font-family: "Oswald", "Arial Narrow", sans-serif;
+    font-weight: 300;
+    font-size: 1.6rem;
+    line-height: 1.2;
+    letter-spacing: .02em;
+    transition: color .2s ease;
+  }
+  .menu-links a:hover, .menu-links a[aria-current="page"] { color: var(--bamboo-light); }
+  .menu-links svg {
+    width: 22px; height: 22px;
+    flex: none;
+    fill: none; stroke: var(--bamboo);
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  body.menu-open { overflow: hidden; }
+
+  h1 {
+    margin-top: 28px;
+    font-family: "Oswald", "Arial Narrow", sans-serif;
+    font-weight: 300;
+    text-transform: uppercase;
+    font-size: clamp(1.9rem, 9vw, 2.4rem);
+    line-height: 1.15;
+    letter-spacing: .02em;
+    width: fit-content;
+    background: linear-gradient(100deg, var(--white) 0%, var(--bamboo-light) 55%, var(--bamboo) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  h1::after {
+    content: "";
+    display: block;
+    width: 44px; height: 3px;
+    margin-top: 16px;
+    border-radius: 3px;
+    background: var(--grad-red);
+    box-shadow: 0 0 14px rgba(194, 58, 75, .45);
+  }
+
+  /* FORMULAR */
+  .form { margin-top: 34px; display: grid; gap: 20px; }
+  .field { display: grid; gap: 8px; }
+  .field label {
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--bamboo);
+  }
+  .field input {
+    width: 100%;
+    padding: 15px 16px;
+    border-radius: 16px;
+    background: rgba(10, 10, 9, .5);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight);
+    color: var(--white);
+    font: inherit;
+    font-size: 1rem; /* 16px – undgår auto-zoom på iPhone */
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  .field input::placeholder { color: rgba(201, 207, 191, .45); }
+  .field input:hover { border-color: rgba(169, 196, 127, .3); }
+  .field input:focus {
+    outline: none;
+    border-color: var(--bamboo);
+    background: rgba(10, 10, 9, .7);
+    box-shadow: 0 0 0 3px rgba(169, 196, 127, .18);
+  }
+  .field input[aria-invalid="true"] { border-color: var(--red-glow); }
+
+  .send {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 16px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--grad-bamboo);
+    color: #18200f;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 14px 28px -12px rgba(169, 196, 127, .55), inset 0 1px 0 rgba(255, 255, 255, .5);
+    transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .send:hover { filter: brightness(1.06); }
+  .send:disabled { cursor: progress; opacity: .7; }
+  .send:active { transform: translateY(1px); }
+  .send:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+  .send svg {
+    width: 20px; height: 20px;
+    fill: none; stroke: currentColor;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .status {
+    min-height: 1.4em;
+    font-size: .92rem;
+    color: var(--text-soft);
+  }
+  .status.ok { color: var(--bamboo-light); }
+  .status.err { color: #f0a5ae; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <a class="back" href="../index.html" aria-label="Tilbage til forsiden">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M10 6l-6 6 6 6"/></svg>
+    </a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-label="Åbn menu" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+
+  <h1>Kom med sangforslag</h1>
+
+  <form class="form" id="suggest-form" novalidate>
+    <div class="field">
+      <label for="title">Sangtitel</label>
+      <input id="title" name="title" type="text" autocomplete="off" placeholder="Fx Simple Step" required>
+    </div>
+    <div class="field">
+      <label for="artist">Kunstner</label>
+      <input id="artist" name="artist" type="text" autocomplete="off" placeholder="Fx Vulfpeck" required>
+    </div>
+    <button type="submit" class="send">
+      Send sangforslag
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>
+    </button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </form>
+
+</div>
+
+<nav class="menu" id="menu" aria-label="Menu">
+  <div class="menu-inner">
+    <button type="button" class="menu-close" id="menu-close" aria-label="Luk menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
+    <ul class="menu-links">
+      <li><a href="../index.html">Forside
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M14 6l6 6-6 6"/></svg></a></li>
+      <li><a href="../what-to-play/what-to-play.html">Hvad kan vi spille, hvis vi mangler en person?
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M14 6l6 6-6 6"/></svg></a></li>
+      <li><a href="sangforslag.html" aria-current="page" data-close>Kom med sangforslag
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M14 6l6 6-6 6"/></svg></a></li>
+    </ul>
+  </div>
+</nav>
+
+<script>
+  // Burgermenu
+  (function () {
+    var menu = document.getElementById('menu');
+    var openBtn = document.getElementById('menu-btn');
+    var closeBtn = document.getElementById('menu-close');
+
+    function setMenu(open) {
+      menu.classList.toggle('open', open);
+      document.body.classList.toggle('menu-open', open);
+      openBtn.setAttribute('aria-expanded', open);
+      if (open) closeBtn.focus(); else openBtn.focus({ preventScroll: true });
+    }
+    openBtn.addEventListener('click', function () { setMenu(true); });
+    closeBtn.addEventListener('click', function () { setMenu(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu.classList.contains('open')) setMenu(false);
+    });
+
+    // Den side vi allerede er på: luk bare menuen
+    menu.querySelector('[data-close]').addEventListener('click', function (e) {
+      e.preventDefault();
+      setMenu(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+
+</script>
+
+<script type="module">
+  // ---------------------------------------------------------------
+  // SANGFORSLAG – gemmes i Firestore (samlingen "suggestions")
+  //   Hvert forslag: { title, artist, createdAt }
+  //   Se og slet forslag i Firebase-konsollen → Firestore → Data.
+  // ---------------------------------------------------------------
+  import { db } from '../firebase.js';
+  import { collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+  const MAX = 100; // samme grænse som i Firestore-reglerne
+  const form = document.getElementById('suggest-form');
+  const title = document.getElementById('title');
+  const artist = document.getElementById('artist');
+  const sendBtn = form.querySelector('.send');
+  const status = document.getElementById('status');
+
+  [title, artist].forEach((input) => {
+    input.maxLength = MAX;
+    input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+  });
+
+  function showStatus(kind, text) {
+    status.className = 'status ' + kind;
+    status.textContent = text;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (sendBtn.disabled) return;
+
+    const t = title.value.trim();
+    const a = artist.value.trim();
+
+    const empty = [title, artist].filter((input) => !input.value.trim());
+    empty.forEach((input) => input.setAttribute('aria-invalid', 'true'));
+    if (empty.length) {
+      showStatus('err', 'Udfyld både sangtitel og kunstner.');
+      empty[0].focus();
+      return;
+    }
+
+    sendBtn.disabled = true;
+    sendBtn.setAttribute('aria-busy', 'true');
+    showStatus('', 'Sender…');
+
+    try {
+      await addDoc(collection(db, 'suggestions'), {
+        title: t,
+        artist: a,
+        createdAt: serverTimestamp()
+      });
+      showStatus('ok', 'Dit forslag "' + t + ' – ' + a + '" er sendt.');
+      form.reset();
+      title.focus();
+    } catch (err) {
+      console.error('Kunne ikke gemme sangforslaget:', err);
+      showStatus('err', 'Forslaget kunne ikke sendes. Tjek din internetforbindelse og prøv igen.');
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.removeAttribute('aria-busy');
+    }
+  });
+</script>
+</body>
+</html>
